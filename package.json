@@ -1,0 +1,101 @@
+{
+   "name": "@fhirstarter/standalone",
+   "version": "0.1.0",
+   "description": "Plug-and-play SMART on FHIR standalone-launch library. App-initiated sign-in with PKCE in the browser or private_key_jwt SSO on the server, then a flat authorized handoff any FHIR library can spread in.",
+   "license": "Kopimi",
+   "author": "Joshua Faulkenberry <j@joshuafaulkenberry.com> (https://joshuafaulkenberry.com/)",
+   "keywords": [
+      "fhir",
+      "smart-on-fhir",
+      "smart-app-launch",
+      "standalone-launch",
+      "fhirclient",
+      "oauth2",
+      "pkce",
+      "openid-connect",
+      "sso",
+      "vue",
+      "react"
+   ],
+   "repository": {
+      "type": "git",
+      "url": "git+https://github.com/fhirstarterjs/standalone.git"
+   },
+   "homepage": "https://github.com/fhirstarterjs/standalone#readme",
+   "bugs": "https://github.com/fhirstarterjs/standalone/issues",
+   "type": "module",
+   "publishConfig": {
+      "access": "public"
+   },
+   "sideEffects": [
+      "**/*.css"
+   ],
+   "engines": {
+      "node": ">=20.19"
+   },
+   "exports": {
+      ".": {
+         "types": "./dist/ts/index.d.ts",
+         "import": "./dist/index.js"
+      },
+      "./server": {
+         "types": "./dist/server/index.d.ts",
+         "import": "./dist/server.js"
+      },
+      "./vue": {
+         "types": "./dist/ui/vue/index.d.ts",
+         "import": "./dist/vue.js"
+      },
+      "./react": {
+         "types": "./dist/ui/react/index.d.ts",
+         "import": "./dist/react.js"
+      },
+      "./style.css": "./dist/style.css"
+   },
+   "files": [
+      "dist/*.js",
+      "dist/*.js.map",
+      "dist/*.css",
+      "dist/ts/**/*.d.ts",
+      "dist/server/**/*.d.ts",
+      "dist/ui/**/*.d.ts",
+      "types/*.d.ts",
+      "README.md",
+      "LICENSE.md"
+   ],
+   "scripts": {
+      "check": "tsc --noEmit",
+      "clean": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\"",
+      "build": "npm run clean && vite build && tsc",
+      "prepack": "npm run build"
+   },
+   "dependencies": {
+      "jose": "^6.3.1"
+   },
+   "peerDependencies": {
+      "react": ">=19 <20",
+      "vue": ">=3.5 <4"
+   },
+   "peerDependenciesMeta": {
+      "react": {
+         "optional": true
+      },
+      "vue": {
+         "optional": true
+      }
+   },
+   "devDependencies": {
+      "@types/node": "^26.6.12",
+      "@types/react": "^19.3.4",
+      "@vitejs/plugin-react": "^6.3.1",
+      "@vitejs/plugin-vue": "^6.1.2",
+      "react": "^19.3.1",
+      "sass": "^1.104.0",
+      "typescript": "~7.1.2",
+      "vite": "^8.4.4",
+      "vue": "^3.5.48"
+   },
+   "allowScripts": {
+      "@parcel/watcher": true
+   }
+}
