@@ -3,7 +3,7 @@
    "version": "0.1.0",
    "description": "Plug-and-play SMART on FHIR standalone-launch library. App-initiated sign-in with PKCE in the browser or private_key_jwt SSO on the server, then a flat authorized handoff any FHIR library can spread in.",
    "license": "Kopimi",
-   "author": "Joshua Faulkenberry <j@joshuafaulkenberry.com> (https://joshuafaulkenberry.com/)",
+   "author": "Joshua Faulkenberry (https://joshuafaulkenberry.com/)",
    "keywords": [
       "fhir",
       "smart-on-fhir",
