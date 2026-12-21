@@ -1,11 +1,9 @@
 # @fhirstarter/standalone
 
 Plug-and-play SMART on FHIR standalone launch: your app initiates sign-in,
-the user picks their provider account, and you get back a flat authorized
-handoff (`serverUrl`, `accessToken`, context) that any FHIR library can
-spread in. Two modes: a browser public client with PKCE, or a server
-confidential client with `private_key_jwt` SSO where tokens never reach the
-browser.
+the user picks their provider account, and your app gets authorized access.
+Choose a browser public client with PKCE or a server confidential client
+with `private_key_jwt` SSO.
 
 ## Install
 
@@ -36,26 +34,26 @@ import { completeRedirect } from "@fhirstarter/standalone"
 
 const handoff = await completeRedirect()
 if (handoff) {
-   handoff.serverUrl      // FHIR base
-   handoff.accessToken    // bearer token
+   const client = new SomeFhirClient({
+      baseUrl: handoff.serverUrl,
+      headers: { Authorization: `Bearer ${handoff.accessToken}` }
+   })
    handoff.active         // live getter, true while unexpired
-   handoff.patient        // when patientContext was requested
+   handoff.patient        // when returned by the provider
 }
 ```
 
-The handoff spreads straight into most FHIR clients:
+Map the browser handoff to your FHIR client's options. Here, `baseUrl`
+sets the FHIR base and `headers` supplies the bearer token.
 
-```js
-const client = new SomeFhirClient({ ...handoff })
-```
-
-A reload does not end the session. A sessionStorage snapshot restores it:
+On reload in the same tab, `sessionStorage` restores unexpired access.
+The browser client discards refresh tokens.
 
 ```js
 import { getHandoff, getSession, disconnect } from "@fhirstarter/standalone"
 
 const handoff = getHandoff()   // null when idle or expired
-const session = getSession()   // token metadata snapshot, null when idle
+const session = getSession()   // token metadata, null when idle or expired
 disconnect()                   // clears everything this package owns
 ```
 
@@ -64,7 +62,6 @@ Notes:
 - Default scopes are `openid fhirUser`. Add `patientContext: true`,
   `encounterContext: true`, or `offlineAccess: true` to opt in to
   `launch/patient`, `launch/encounter`, or `offline_access`.
-- Refresh tokens are memory-only and never persisted.
 - Browser mode talks to the provider's token endpoint directly, so the
   provider must allow CORS from your origin.
 
@@ -80,11 +77,6 @@ const { status, session, handoff, error, signIn, signOut } = useStandalone({
 })
 ```
 
-The composable completes the redirect automatically on mount (a no-op on
-non-callback URLs), so one hook serves both your app pages and the callback
-route. `import "@fhirstarter/standalone/style.css"` if your bundler does not
-already handle the scss side-effect.
-
 ## React
 
 Same shape from `/react`:
@@ -98,6 +90,11 @@ const { status, session, handoff, error, signIn, signOut } = useStandalone({
    redirectUri: "https://myapp.example.com/callback"
 })
 ```
+
+Both bindings complete the redirect automatically on mount (a no-op on
+non-callback URLs), so one hook serves your app pages and the callback
+route. Load the packaged stylesheet with
+`import "@fhirstarter/standalone/style.css"`.
 
 ## Server SSO (confidential client)
 
@@ -127,11 +124,14 @@ app.get("/sso/sign-in", async (req, res) => {
 })
 ```
 
-Callback route: exchange and store the session server-side.
+Callback route: build the absolute URL using your app's trusted, fixed origin,
+then exchange the code and store the session server-side.
 
 ```js
 app.get("/sso/callback", async (req, res) => {
-   const session = await sso.handleCallback(req.url, req.session.ssoTxn)
+   const
+      url = new URL(req.url, "https://myapp.example.com").href,
+      session = await sso.handleCallback(url, req.session.ssoTxn)
    delete req.session.ssoTxn
    req.session.fhir = session
    res.redirect("/")
@@ -150,29 +150,30 @@ Refresh respects rotation: store the returned replacement session.
 req.session.fhir = await sso.refresh(req.session.fhir)
 ```
 
-On logout, call `sso.signOut(session)` (best-effort provider revocation),
-then clear your own host session as usual.
+On logout, the host must clear the application session. `sso.signOut(session)`
+does not currently revoke provider tokens.
 
 ## Coexisting with @fhirstarter/ehr
 
-Hosts can run both launch modes side by side:
+Route each request before loading `@fhirstarter/ehr`. Load it only for
+EHR launches and EHR callbacks.
 
-- Route each callback to its owner first. Each package ignores URLs it does
-  not own (`completeRedirect()` resolves null on unrelated URLs), so it is
-  safe to try both handlers on a shared route.
+- Use distinct callback routes or track which flow initiated sign-in.
+  Run only the matching handler. Do not assume EHR ignores other callbacks.
 - An explicit EHR launch (Epic `launch` + `iss` parameters) goes to the EHR
   package, even when a saved standalone session exists. A direct visit uses
   standalone.
-- Storage namespaces are independent (`fs-sa:` here vs the EHR package's own
-  prefix); neither touches the other's state.
-- Never auto-convert an EHR launch failure into a standalone sign-in; that is
-  a user decision.
+- Storage namespaces are independent (`fs-sa:` here); neither package
+  touches the other's state.
+- Never auto-convert an EHR launch failure into a standalone sign-in; that
+  is a user decision.
 - One active flow per view, and no merging of identities or context between
   the two sessions.
 
 ## Error codes
 
-Every failure path throws a `StandaloneError` with a stable `code`:
+Package-defined errors use `StandaloneError` with a stable `code`.
+Native errors may also propagate.
 
 | Code                | Meaning                                              |
 | ------------------- | ---------------------------------------------------- |
@@ -197,3 +198,7 @@ Every failure path throws a `StandaloneError` with a stable `code`:
 - `aud` is always sent and always equals `iss`.
 - The bare `launch` scope (EHR-only) and `online_access` are never sent,
   even if passed in `scopes`.
+
+## License
+
+[Kopimi](LICENSE.md)
