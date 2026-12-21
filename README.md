@@ -1,7 +1,7 @@
 # @fhirstarter/standalone
 
 Plug-and-play SMART on FHIR standalone launch: your app initiates sign-in,
-the user picks their provider account, and your app gets authorized access.
+the user signs in using their provider account, and your app gets authorized access.
 Choose a browser public client with PKCE or a server confidential client
 with `private_key_jwt` SSO.
 
